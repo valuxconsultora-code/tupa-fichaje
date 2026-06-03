@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fichaje · Tupã by Yoana Express</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- EmailJS para envío de registros a valuxconsultora@gmail.com -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --brand: #C8392B;
+    --brand-light: #E85444;
+    --gold: #D4A843;
+    --dark: #1A0F0A;
+    --surface: #FDF6EE;
+    --muted: #8A7060;
+    --border: #EAD9C8;
+    --success: #2D7A4F;
+    --info: #1565C0;
+    --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--surface); color:var(--dark); min-height:100vh; display:flex; flex-direction:column; }
+
+  /* HEADER */
+  header { background:var(--dark); padding:18px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; box-shadow:0 2px 20px rgba(0,0,0,0.3); }
+  .logo-mark { width:42px; height:42px; background:var(--brand); border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:20px; font-weight:900; color:white; flex-shrink:0; }
+  .header-text h1 { font-family:'Playfair Display',serif; font-size:17px; color:white; line-height:1.1; }
+  .header-text p { font-size:11px; color:var(--muted); font-weight:300; letter-spacing:0.05em; text-transform:uppercase; }
+  .clock { margin-left:auto; text-align:right; }
+  .clock-time { font-family:'Playfair Display',serif; font-size:22px; color:var(--gold); font-weight:700; line-height:1; }
+  .clock-date { font-size:10px; color:var(--muted); margin-top:2px; }
+
+  /* MAIN */
+  main { flex:1; padding:24px 18px 40px; max-width:480px; margin:0 auto; width:100%; }
+  .section-title { font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+
+  /* TABS FILTRO */
+  .location-tabs { display:flex; gap:7px; margin-bottom:20px; flex-wrap:wrap; }
+  .tab { padding:6px 15px; border-radius:100px; border:1.5px solid var(--border); background:white; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; transition:all 0.2s; }
+  .tab.active { background:var(--dark); border-color:var(--dark); color:white; }
+  .tab:hover:not(.active) { border-color:var(--brand); color:var(--brand); }
+
+  /* STAFF CARDS */
+  .staff-grid { display:flex; flex-direction:column; gap:9px; }
+  .staff-card { background:white; border-radius:var(--radius); border:1.5px solid var(--border); padding:14px 16px; display:flex; align-items:center; gap:12px; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+  .staff-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--border); transition:background 0.2s; }
+  .staff-card:hover { border-color:var(--brand); box-shadow:0 4px 16px rgba(200,57,43,0.1); transform:translateY(-1px); }
+  .staff-card:hover::before { background:var(--brand); }
+  .staff-card.checked-in { cursor:default; }
+  .staff-card.checked-in::before { background:var(--success); }
+  .avatar { width:40px; height:40px; border-radius:50%; background:var(--surface); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:15px; font-weight:700; color:var(--brand); flex-shrink:0; }
+  .staff-info { flex:1; min-width:0; }
+  .staff-name { font-weight:600; font-size:14px; color:var(--dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .staff-meta { font-size:11px; color:var(--muted); margin-top:2px; }
+  .staff-badge { font-size:10px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; padding:3px 8px; border-radius:100px; flex-shrink:0; }
+  .badge-cocina { background:#FFF3E0; color:#E65100; }
+  .badge-atencion { background:#E8F5E9; color:#2E7D32; }
+  .check-icon { width:30px; height:30px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--border); font-size:14px; flex-shrink:0; transition:all 0.2s; }
+  .staff-card:hover .check-icon { border-color:var(--brand); color:var(--brand); }
+  .staff-card.checked-in .check-icon { background:var(--success); border-color:var(--success); color:white; }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(26,15,10,0.65); backdrop-filter:blur(5px); z-index:100; align-items:flex-end; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:white; border-radius:24px 24px 0 0; padding:28px 24px 36px; width:100%; max-width:480px; animation:slideUp 0.3s cubic-bezier(0.16,1,0.3,1); max-height:92vh; overflow-y:auto; }
+  @keyframes slideUp { from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
+  .modal-avatar { width:60px; height:60px; border-radius:50%; background:var(--surface); border:3px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:var(--brand); margin:0 auto 10px; }
+  .modal-name { font-family:'Playfair Display',serif; font-size:22px; font-weight:700; text-align:center; color:var(--dark); }
+  .modal-rol { text-align:center; font-size:12px; color:var(--muted); margin-top:3px; margin-bottom:20px; }
+
+  /* SUCURSAL SELECTOR EN MODAL */
+  .sucursal-label { font-size:11px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .sucursal-selector { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .suc-btn { flex:1; min-width:80px; padding:10px 8px; border-radius:10px; border:1.5px solid var(--border); background:white; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; color:var(--muted); cursor:pointer; transition:all 0.18s; text-align:center; }
+  .suc-btn.selected { background:var(--dark); border-color:var(--dark); color:white; font-weight:600; }
+  .suc-btn:hover:not(.selected) { border-color:var(--brand); color:var(--brand); }
+
+  .modal-time { background:var(--surface); border-radius:12px; padding:14px; text-align:center; margin-bottom:20px; border:1.5px solid var(--border); }
+  .modal-time-label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .modal-time-value { font-family:'Playfair Display',serif; font-size:30px; font-weight:700; color:var(--brand); }
+  .modal-time-date { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .btn-fichar { width:100%; padding:16px; border-radius:14px; border:none; background:var(--brand); color:white; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; transition:all 0.2s; margin-bottom:10px; }
+  .btn-fichar:hover { background:var(--brand-light); transform:translateY(-1px); box-shadow:0 6px 20px rgba(200,57,43,0.3); }
+  .btn-fichar:disabled { background:#ccc; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn-cancelar { width:100%; padding:13px; border-radius:14px; border:1.5px solid var(--border); background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer; transition:all 0.2s; }
+  .btn-cancelar:hover { border-color:var(--dark); color:var(--dark); }
+
+  /* SUCCESS */
+  .success-overlay { display:none; position:fixed; inset:0; background:var(--success); z-index:200; align-items:center; justify-content:center; flex-direction:column; gap:14px; color:white; text-align:center; padding:40px; }
+  .success-overlay.show { display:flex; animation:fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
+  .success-icon { font-size:68px; margin-bottom:4px; }
+  .success-msg { font-family:'Playfair Display',serif; font-size:26px; font-weight:700; }
+  .success-sub { font-size:14px; opacity:0.85; max-width:280px; line-height:1.5; }
+
+  /* HISTORIAL BADGE */
+  .history-btn { display:flex; align-items:center; gap:8px; background:white; border:1.5px solid var(--border); border-radius:12px; padding:11px 16px; margin-top:24px; cursor:pointer; transition:all 0.2s; width:100%; }
+  .history-btn:hover { border-color:var(--info); }
+  .history-btn span:first-child { font-size:16px; }
+  .history-btn .hb-text { flex:1; text-align:left; }
+  .history-btn .hb-title { font-weight:600; font-size:13px; color:var(--dark); }
+  .history-btn .hb-sub { font-size:11px; color:var(--muted); }
+  .hb-count { background:var(--info); color:white; border-radius:100px; font-size:11px; font-weight:700; padding:2px 8px; }
+
+  /* HISTORIAL MODAL */
+  .hist-overlay { display:none; position:fixed; inset:0; background:rgba(26,15,10,0.65); backdrop-filter:blur(5px); z-index:100; align-items:flex-end; justify-content:center; }
+  .hist-overlay.open { display:flex; }
+  .hist-modal { background:white; border-radius:24px 24px 0 0; padding:24px 20px 36px; width:100%; max-width:480px; animation:slideUp 0.3s cubic-bezier(0.16,1,0.3,1); max-height:85vh; display:flex; flex-direction:column; }
+  .hist-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .hist-title { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; }
+  .hist-close { background:none; border:none; font-size:22px; cursor:pointer; color:var(--muted); padding:4px; }
+  .hist-filter { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+  .hf-tab { padding:5px 12px; border-radius:100px; border:1.5px solid var(--border); background:white; font-size:12px; font-weight:500; color:var(--muted); cursor:pointer; transition:all 0.18s; }
+  .hf-tab.active { background:var(--dark); border-color:var(--dark); color:white; }
+  .hist-list { overflow-y:auto; flex:1; }
+  .hist-empty { text-align:center; padding:40px 20px; color:var(--muted); font-size:13px; }
+  .hist-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); }
+  .hist-row:last-child { border-bottom:none; }
+  .hist-av { width:34px; height:34px; border-radius:50%; background:var(--surface); border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-size:13px; font-weight:700; color:var(--brand); flex-shrink:0; }
+  .hist-info { flex:1; min-width:0; }
+  .hist-name { font-weight:600; font-size:13px; color:var(--dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hist-detail { font-size:11px; color:var(--muted); margin-top:1px; }
+  .hist-time { text-align:right; flex-shrink:0; }
+  .hist-time-val { font-family:'Playfair Display',serif; font-size:16px; font-weight:700; color:var(--brand); }
+  .hist-time-date { font-size:10px; color:var(--muted); }
+  .hist-actions { display:flex; gap:8px; margin-top:14px; }
+  .btn-export { flex:1; padding:12px; border-radius:12px; border:none; background:var(--info); color:white; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .btn-export:hover { opacity:0.88; }
+  .btn-clear { padding:12px 16px; border-radius:12px; border:1.5px solid #FFCDD2; background:white; color:#C62828; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .btn-clear:hover { background:#FFEBEE; }
+
+  .empty-state { text-align:center; padding:40px 20px; color:var(--muted); font-size:14px; }
+  footer { text-align:center; padding:14px; font-size:11px; color:var(--muted); border-top:1px solid var(--border); }
+
+  /* SENDING STATE */
+  .sending-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--gold); animation:pulse 1s infinite; margin-left:4px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">T</div>
+  <div class="header-text">
+    <h1>Tupã by Yoana</h1>
+    <p>Control de ingreso</p>
+  </div>
+  <div class="clock">
+    <div class="clock-time" id="clockTime">--:--</div>
+    <div class="clock-date" id="clockDate">--</div>
+  </div>
+</header>
+
+<main>
+  <div class="section-title">Filtrar por sucursal</div>
+  <div class="location-tabs">
+    <button class="tab active" onclick="filterLocation('Todos')">Todos</button>
+    <button class="tab" onclick="filterLocation('Catamarca')">Catamarca</button>
+    <button class="tab" onclick="filterLocation('Peru')">Perú</button>
+    <button class="tab" onclick="filterLocation('Unidad')">Unidad</button>
+  </div>
+
+  <div class="section-title">Personal</div>
+  <div class="staff-grid" id="staffGrid"></div>
+
+  <button class="history-btn" onclick="openHistorial()">
+    <span>📋</span>
+    <div class="hb-text">
+      <div class="hb-title">Historial de fichajes</div>
+      <div class="hb-sub">Ver registros guardados</div>
+    </div>
+    <span class="hb-count" id="histCount">0</span>
+  </button>
+</main>
+
+<footer>Tupã by Yoana Express · Sistema de fichaje</footer>
+
+<!-- MODAL FICHAJE -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-avatar" id="modalAvatar"></div>
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-rol" id="modalRol"></div>
+
+    <div class="sucursal-label">¿En qué sucursal estás hoy?</div>
+    <div class="sucursal-selector" id="sucursalSelector">
+      <button class="suc-btn" onclick="selectSucursal('Catamarca')">Catamarca</button>
+      <button class="suc-btn" onclick="selectSucursal('Peru')">Perú</button>
+      <button class="suc-btn" onclick="selectSucursal('Unidad')">Unidad</button>
+    </div>
+
+    <div class="modal-time">
+      <div class="modal-time-label">Hora de fichaje</div>
+      <div class="modal-time-value" id="modalTime">--:--</div>
+      <div class="modal-time-date" id="modalDate">--</div>
+    </div>
+
+    <button class="btn-fichar" id="btnFichar" onclick="confirmarFichaje()" disabled>✓ Confirmar ingreso</button>
+    <button class="btn-cancelar" onclick="closeModalBtn()">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL HISTORIAL -->
+<div class="hist-overlay" id="histOverlay" onclick="closeHistOutside(event)">
+  <div class="hist-modal">
+    <div class="modal-handle" style="flex-shrink:0"></div>
+    <div class="hist-header">
+      <div class="hist-title">📋 Historial</div>
+      <button class="hist-close" onclick="closeHistorial()">✕</button>
+    </div>
+    <div class="hist-filter" id="histFilter">
+      <button class="hf-tab active" onclick="filterHist('Todos')">Todos</button>
+      <button class="hf-tab" onclick="filterHist('Catamarca')">Catamarca</button>
+      <button class="hf-tab" onclick="filterHist('Peru')">Perú</button>
+      <button class="hf-tab" onclick="filterHist('Unidad')">Unidad</button>
+    </div>
+    <div class="hist-list" id="histList"></div>
+    <div class="hist-actions">
+      <button class="btn-export" onclick="exportCSV()">⬇ Exportar CSV</button>
+      <button class="btn-clear" onclick="clearHistorial()">🗑 Limpiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-icon">✓</div>
+  <div class="success-msg" id="successMsg">¡Fichaje registrado!</div>
+  <div class="success-sub" id="successSub">Ingreso confirmado</div>
+</div>
+
+<script>
+// ─── CONFIGURACIÓN ────────────────────────────────────────────────────────────
+// EmailJS: crear cuenta gratis en emailjs.com, configurar servicio Gmail
+// y plantilla con variables: {{nombre}}, {{dni}}, {{sucursal}}, {{rol}}, {{hora}}, {{fecha}}, {{timestamp}}
+const EMAILJS_PUBLIC_KEY  = "TU_PUBLIC_KEY";   // ← reemplazar
+const EMAILJS_SERVICE_ID  = "TU_SERVICE_ID";   // ← reemplazar
+const EMAILJS_TEMPLATE_ID = "TU_TEMPLATE_ID";  // ← reemplazar
+const EMAIL_DESTINO = "valuxconsultora@gmail.com";
+const WA_NUMERO = "543794595622";
+
+// ─── DATOS DEL PERSONAL ───────────────────────────────────────────────────────
+const STAFF = [
+  { id:"45097109", nombre:"Gastón Candia",   localDefault:"Catamarca", rol:"Cocina" },
+  { id:"41733830", nombre:"Jazmín Frete",    localDefault:"Catamarca", rol:"Atención/Ventas" },
+  { id:"41379317", nombre:"Mayra Sánchez",   localDefault:"Peru",      rol:"Atención/Ventas" },
+  { id:"44683687", nombre:"Lucas Fernández", localDefault:"Unidad",    rol:"Atención/Ventas" },
+  { id:"46074250", nombre:"Franco Diarte",   localDefault:"Unidad",    rol:"Atención/Ventas" },
+  { id:"",         nombre:"Lourdes Gómez",   localDefault:"Catamarca", rol:"Cocina" },
+  { id:"45647385", nombre:"Naomi",           localDefault:"Peru",      rol:"Cocina" },
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let currentFilter = "Todos";
+let selectedStaff = null;
+let selectedSucursal = null;
+let checkedIn = {};       // { nombre: { hora, sucursal } }
+let modalInterval = null;
+let histFilter = "Todos";
+
+// ─── STORAGE ──────────────────────────────────────────────────────────────────
+function getHistorial() {
+  try { return JSON.parse(localStorage.getItem("tupa_fichajes") || "[]"); }
+  catch { return []; }
+}
+function saveHistorial(arr) {
+  localStorage.setItem("tupa_fichajes", JSON.stringify(arr));
+}
+function addRegistro(reg) {
+  const arr = getHistorial();
+  arr.unshift(reg);
+  saveHistorial(arr);
+  updateHistCount();
+}
+function updateHistCount() {
+  document.getElementById("histCount").textContent = getHistorial().length;
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function initials(n) { return n.split(" ").slice(0,2).map(x=>x[0]).join("").toUpperCase(); }
+function badgeClass(r) { return r.toLowerCase().includes("cocina") ? "badge-cocina" : "badge-atencion"; }
+function formatTime(d) { return d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+function formatTimeShort(d) { return d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}); }
+function formatDate(d) { return d.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+function formatDateShort(d) { return d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"}); }
+
+// ─── RELOJ ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById("clockTime").textContent = formatTimeShort(now);
+  document.getElementById("clockDate").textContent = now.toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"});
+}
+
+// ─── RENDER STAFF ─────────────────────────────────────────────────────────────
+function renderStaff() {
+  const grid = document.getElementById("staffGrid");
+  const filtered = currentFilter === "Todos" ? STAFF : STAFF.filter(s => s.localDefault === currentFilter);
+  if (!filtered.length) { grid.innerHTML='<div class="empty-state">No hay personal asignado a esta sucursal.</div>'; return; }
+  grid.innerHTML = filtered.map(s => {
+    const ci = checkedIn[s.nombre];
+    return `<div class="staff-card ${ci?'checked-in':''}" onclick="${ci?'':'openModal(\''+s.nombre+'\')'}">
+      <div class="avatar">${initials(s.nombre)}</div>
+      <div class="staff-info">
+        <div class="staff-name">${s.nombre}</div>
+        <div class="staff-meta">${ci ? '✓ Fichó en '+ci.sucursal+' · '+ci.hora : (s.id?'DNI '+s.id:'Sin DNI registrado')}</div>
+      </div>
+      <span class="staff-badge ${badgeClass(s.rol)}">${s.rol}</span>
+      <div class="check-icon">${ci?'✓':'→'}</div>
+    </div>`;
+  }).join("");
+}
+
+function filterLocation(loc) {
+  currentFilter = loc;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.textContent === loc || (loc==="Todos"&&t.textContent==="Todos")));
+  renderStaff();
+}
+
+// ─── MODAL FICHAJE ────────────────────────────────────────────────────────────
+function openModal(nombre) {
+  const staff = STAFF.find(s => s.nombre === nombre);
+  if (!staff || checkedIn[nombre]) return;
+  selectedStaff = staff;
+  selectedSucursal = null;
+
+  document.getElementById("modalAvatar").textContent = initials(staff.nombre);
+  document.getElementById("modalName").textContent = staff.nombre;
+  document.getElementById("modalRol").textContent = staff.rol + (staff.id ? " · DNI " + staff.id : "");
+
+  // preselect sucursal default
+  selectSucursal(staff.localDefault);
+
+  function tick() {
+    const now = new Date();
+    document.getElementById("modalTime").textContent = formatTime(now);
+    document.getElementById("modalDate").textContent = formatDate(now);
+  }
+  tick();
+  clearInterval(modalInterval);
+  modalInterval = setInterval(tick, 1000);
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+function selectSucursal(suc) {
+  selectedSucursal = suc;
+  document.querySelectorAll(".suc-btn").forEach(b => b.classList.toggle("selected", b.textContent.trim() === suc || (suc==="Peru"&&b.textContent.trim()==="Perú")));
+  document.getElementById("btnFichar").disabled = false;
+}
+
+function closeModalOutside(e) { if(e.target===document.getElementById("modalOverlay")) closeModalBtn(); }
+function closeModalBtn() {
+  document.getElementById("modalOverlay").classList.remove("open");
+  clearInterval(modalInterval);
+  selectedStaff = null;
+  selectedSucursal = null;
+}
+
+// ─── CONFIRMAR FICHAJE ────────────────────────────────────────────────────────
+async function confirmarFichaje() {
+  if (!selectedStaff || !selectedSucursal) return;
+  const now = new Date();
+  const hora = formatTimeShort(now);
+  const { nombre, rol, id } = selectedStaff;
+  const sucursal = selectedSucursal;
+  const dni = id || "s/d";
+  const fechaStr = formatDate(now);
+  const fechaCorta = formatDateShort(now);
+  const timestamp = now.toISOString();
+
+  // Marcar como fichado
+  checkedIn[nombre] = { hora, sucursal };
+  closeModalBtn();
+
+  // Guardar en historial local
+  const registro = { nombre, dni, rol, sucursal, hora, fecha: fechaCorta, fechaLarga: fechaStr, timestamp };
+  addRegistro(registro);
+
+  // WhatsApp a Yoana
+  const waMsg = encodeURIComponent(
+    `✅ *FICHAJE REGISTRADO*\n\n👤 ${nombre}\n🏪 Sucursal: ${sucursal}\n💼 Rol: ${rol}\n🪪 DNI: ${dni}\n🕐 Ingreso: ${hora}\n📅 ${fechaStr}\n\n_Tupã by Yoana Express_`
+  );
+  window.open(`https://wa.me/${WA_NUMERO}?text=${waMsg}`, "_blank");
+
+  // Email a valuxconsultora@gmail.com via EmailJS
+  enviarEmail(registro);
+
+  // Mostrar success
+  document.getElementById("successMsg").textContent = `¡Bienvenid@, ${nombre.split(" ")[0]}!`;
+  document.getElementById("successSub").textContent = `Fichaje en ${sucursal} · ${hora}\nRegistro guardado ✓`;
+  const ov = document.getElementById("successOverlay");
+  ov.classList.add("show");
+  setTimeout(() => { ov.classList.remove("show"); renderStaff(); }, 3000);
+}
+
+async function enviarEmail(r) {
+  // Si EmailJS no está configurado, lo saltamos silenciosamente
+  if (EMAILJS_PUBLIC_KEY === "TU_PUBLIC_KEY") return;
+  try {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email:  EMAIL_DESTINO,
+      nombre:    r.nombre,
+      dni:       r.dni,
+      sucursal:  r.sucursal,
+      rol:       r.rol,
+      hora:      r.hora,
+      fecha:     r.fechaLarga,
+      timestamp: r.timestamp,
+    });
+  } catch(e) {
+    console.warn("EmailJS no configurado o error:", e);
+  }
+}
+
+// ─── HISTORIAL ────────────────────────────────────────────────────────────────
+function openHistorial() {
+  renderHistorial();
+  document.getElementById("histOverlay").classList.add("open");
+}
+function closeHistorial() { document.getElementById("histOverlay").classList.remove("open"); }
+function closeHistOutside(e) { if(e.target===document.getElementById("histOverlay")) closeHistorial(); }
+
+function filterHist(f) {
+  histFilter = f;
+  document.querySelectorAll(".hf-tab").forEach(t => {
+    const match = t.textContent.trim();
+    t.classList.toggle("active", match===f || (f==="Peru"&&match==="Perú") || (match==="Todos"&&f==="Todos"));
+  });
+  renderHistorial();
+}
+
+function renderHistorial() {
+  const all = getHistorial();
+  const filtered = histFilter==="Todos" ? all : all.filter(r => r.sucursal===histFilter || (histFilter==="Peru"&&r.sucursal==="Peru"));
+  const list = document.getElementById("histList");
+  if (!filtered.length) { list.innerHTML='<div class="hist-empty">No hay fichajes registrados aún.</div>'; return; }
+  list.innerHTML = filtered.map(r => `
+    <div class="hist-row">
+      <div class="hist-av">${initials(r.nombre)}</div>
+      <div class="hist-info">
+        <div class="hist-name">${r.nombre}</div>
+        <div class="hist-detail">${r.sucursal} · ${r.rol}${r.dni!=="s/d"?" · DNI "+r.dni:""}</div>
+      </div>
+      <div class="hist-time">
+        <div class="hist-time-val">${r.hora}</div>
+        <div class="hist-time-date">${r.fecha}</div>
+      </div>
+    </div>`).join("");
+}
+
+function exportCSV() {
+  const all = getHistorial();
+  if (!all.length) { alert("No hay registros para exportar."); return; }
+  const header = "Nombre,DNI,Rol,Sucursal,Hora,Fecha,Timestamp\n";
+  const rows = all.map(r => `"${r.nombre}","${r.dni}","${r.rol}","${r.sucursal}","${r.hora}","${r.fecha}","${r.timestamp}"`).join("\n");
+  const blob = new Blob(["\uFEFF"+header+rows], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url; a.download="fichajes_tupa.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearHistorial() {
+  if (!confirm("¿Eliminar todos los fichajes guardados en este dispositivo? Esta acción no se puede deshacer.")) return;
+  localStorage.removeItem("tupa_fichajes");
+  checkedIn = {};
+  updateHistCount();
+  renderHistorial();
+  renderStaff();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+setInterval(updateClock, 1000);
+updateClock();
+updateHistCount();
+renderStaff();
+</script>
+</body>
+</html>
